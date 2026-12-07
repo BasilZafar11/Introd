@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Compass, History, Mail, Search, UserRound } from 'lucide-react'
 import { Brand } from './Landing'
-import { categories, createClient, loadFounders, type Category, type Client, type Draft, type Fact, type Founder, type Match, type Profile, type Session } from './api'
+import { categories, createClient, loadFounders, type Category, type Client, type Draft, type DraftPreview, type Fact, type Founder, type Match, type OutreachTemplate, type Profile, type Session } from './api'
 
 function PageIntro({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="page-intro"><h1>{title}</h1>{children && <p>{children}</p>}</div>
@@ -86,6 +86,9 @@ function ProfileEditor({ api, profile, onSaved }: { api: Client; profile: Profil
   const [facts, setFacts] = useState<Fact[]>(profile.facts)
   const [background, setBackground] = useState('')
   const [extracted, setExtracted] = useState('')
+  const [resume, setResume] = useState<File>()
+  const [useAi, setUseAi] = useState(false)
+  const [extractionMessage, setExtractionMessage] = useState('')
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -96,8 +99,12 @@ function ProfileEditor({ api, profile, onSaved }: { api: Client; profile: Profil
       if (file) {
         const body = new FormData()
         body.set('file', file)
-        const result = await api<{ facts: Fact[]; extracted_text: string }>('/profile/resume/preview', { method: 'POST', body })
+        body.set('use_ai', String(useAi))
+        const result = await api<{ facts: Fact[]; extracted_text: string; extraction_method?: 'ai' | 'local'; message?: string }>(
+          '/profile/resume/preview', { method: 'POST', body })
         setExtracted(result.extracted_text)
+        setUseAi(false)
+        setExtractionMessage(result.message ?? (result.extraction_method === 'ai' ? 'AI-assisted resume extraction' : 'Local resume extraction'))
         setFacts(current => [...current.filter(fact => fact.origin !== 'resume'), ...result.facts].slice(0, 80))
       } else if (background.trim()) {
         const result = await api<{ facts: Fact[] }>('/profile/preview', { method: 'POST', body: { background } })
@@ -129,19 +136,28 @@ function ProfileEditor({ api, profile, onSaved }: { api: Client; profile: Profil
   </PageIntro><section className="work-panel profile-form">
     <ErrorText error={error} />
     {!review ? <>
-      <label>Resume PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event => {
-        const file = event.currentTarget.files?.[0]
-        if (file) void preview(file)
-      }} /></label>
+      <label>Resume PDF<input type="file" accept="application/pdf,.pdf" disabled={busy}
+        onChange={event => { setResume(event.currentTarget.files?.[0]); setUseAi(false) }} /></label>
       <p className="coverage">Text-based PDF, up to 2 MB and 10 pages.</p>
+      <div className="resume-choice">
+        <label><input type="checkbox" checked={useAi} disabled={busy} aria-describedby="ai-resume-description"
+          onChange={event => setUseAi(event.currentTarget.checked)} /> Use AI to read my resume</label>
+        <p className="coverage" id="ai-resume-description">This sends extracted resume text to Groq after removing recognised email addresses, phone numbers and links. The text can still contain names and work history.</p>
+      </div>
+      {resume && <p className="coverage">Selected file: {resume.name}</p>}
+      <div className="work-actions"><button className="button button-primary" disabled={busy || !resume}
+        onClick={() => void preview(resume)}>{busy ? 'Reading…' : 'Extract resume facts'} <ArrowRight size={17} /></button></div>
       <label>Paste your background<textarea rows={6} maxLength={16000} value={background} onChange={event => setBackground(event.target.value)}
         placeholder={'Skills: Python, payment reconciliation\nInterests: Fintech\nProjects: Built a payment tracker'} /></label>
       <div className="work-actions"><button className="button button-primary" disabled={busy} onClick={() => void preview()}>
         {busy ? 'Reading background…' : background.trim() ? 'Review my profile' : 'Add or edit facts'} <ArrowRight size={17} /></button></div>
     </> : <>
+      {extractionMessage && <p className="notice" role="status">{extractionMessage}</p>}
       {extracted && <details><summary>Extracted resume text</summary><p className="message-body">{extracted}</p></details>}
       {!facts.length && <p className="notice">Add a project, skill or interest to start matching founders.</p>}
-      {facts.map((fact, index) => <FactEditor key={fact.id ?? index} fact={fact}
+      {facts.map((fact, index) => ({ fact, index })).sort((a, b) =>
+        Object.keys(categories).indexOf(a.fact.category) - Object.keys(categories).indexOf(b.fact.category)
+      ).map(({ fact, index }) => <FactEditor key={fact.id ?? index} fact={fact}
         onChange={next => setFacts(current => current.map((item, position) => position === index ? next : item))}
         onRemove={() => setFacts(current => current.filter((_, position) => position !== index))} />)}
       <div className="work-actions">
@@ -274,6 +290,49 @@ function Composer({ api, id, profile }: { api: Client; id: string; profile: Prof
   return <DraftEditor api={api} founder={data.founder} initial={data.draft} profile={profile} />
 }
 
+const loadTemplates = (api: Client, signal: AbortSignal) => api<{ items: OutreachTemplate[] }>('/draft-templates', { signal })
+
+function TemplatePicker({ api, founder, profile, unsaved, onCreated, onCancel }: {
+  api: Client; founder: Founder; profile: Profile; unsaved: boolean
+  onCreated: (draft: Draft) => void; onCancel?: () => void
+}) {
+  const { data, error: loadError } = useResource(api, loadTemplates)
+  const [selected, setSelected] = useState('project-led')
+  const [preview, setPreview] = useState<DraftPreview>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const template = data?.items.find(item => item.id === selected)
+  async function apply(create: boolean) {
+    setBusy(true)
+    setError('')
+    const body = { founder_id: founder.id, expected_profile_revision: profile.revision, template_id: selected }
+    try {
+      if (create) onCreated(await api<Draft>('/drafts', { method: 'POST', body }))
+      else setPreview(await api<DraftPreview>('/drafts/preview', { method: 'POST', body }))
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <section className="work-panel template-picker">
+    <ErrorText error={loadError || error} />
+    {!data && !loadError && <p role="status">Loading templates…</p>}
+    {data && <><label>Outreach template<select value={selected} disabled={busy} onChange={event => {
+      setSelected(event.currentTarget.value); setPreview(undefined); setError('')
+    }}>{data.items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      {template && <p>{template.description}</p>}
+      {unsaved && <p className="notice">Your current draft has unsaved edits. Go back and save them before creating another draft.</p>}
+      {preview && <div className="template-preview"><h2>{preview.subject}</h2><p className="message-body">{preview.body}</p></div>}
+      <div className="work-actions">
+        <button className="button button-outline" disabled={busy || !template} onClick={() => void apply(false)}>Preview template</button>
+        <button className="button button-primary" disabled={busy || !preview || unsaved} onClick={() => void apply(true)}>Create draft <ArrowRight size={17} /></button>
+        {onCancel && <button className="text-link" disabled={busy} onClick={onCancel}>Back to draft</button>}
+      </div>
+    </>}
+  </section>
+}
+
 function DraftEditor({ api, founder, initial, profile }: { api: Client; founder: Founder; initial?: Draft; profile: Profile }) {
   const [draft, setDraft] = useState(initial)
   const [subject, setSubject] = useState(initial?.subject ?? '')
@@ -282,22 +341,16 @@ function DraftEditor({ api, founder, initial, profile }: { api: Client; founder:
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [review, setReview] = useState(false)
+  const [choosingTemplate, setChoosingTemplate] = useState(!initial)
   const dialog = useRef<HTMLDialogElement>(null)
   const send = useRef<HTMLButtonElement>(null)
-  async function generate() {
-    setBusy(true)
+  function useTemplate(created: Draft) {
     setError('')
-    try {
-      const created = await api<Draft>('/drafts', { method: 'POST',
-        body: { founder_id: founder.id, expected_profile_revision: profile.revision } })
-      setDraft(created)
-      setSubject(created.subject)
-      setBody(created.body)
-    } catch (error) {
-      setError(errorMessage(error))
-    } finally {
-      setBusy(false)
-    }
+    setDraft(created)
+    setSubject(created.subject)
+    setBody(created.body)
+    setFeedback('')
+    setChoosingTemplate(false)
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -320,8 +373,10 @@ function DraftEditor({ api, founder, initial, profile }: { api: Client; founder:
     <a className="text-link back-link" href={`/founders/${founder.id}`}><ArrowLeft size={17} /> Founder profile</a>
     <PageIntro title={review ? 'Review your introduction' : 'Draft an introduction'}>{founder.name} at {founder.company.name}</PageIntro>
     <ErrorText error={error} />
-    {!draft ? <section className="work-panel"><button className="button button-primary" disabled={busy || !profile.revision} onClick={() => void generate()}>
-      {busy ? 'Creating draft…' : 'Generate draft'} <ArrowRight size={17} /></button></section> :
+    {choosingTemplate || !draft ?
+      <TemplatePicker api={api} founder={founder} profile={profile} onCreated={useTemplate}
+        unsaved={!!draft && (subject !== draft.subject || body !== draft.body)}
+        onCancel={draft ? () => setChoosingTemplate(false) : undefined} /> :
       review ? <section className="work-panel">
         <h2>{subject}</h2><p className="message-body">{body}</p>
         {subject !== draft.subject || body !== draft.body ? <p className="notice">You have unsaved edits. Return to the editor to save them.</p> : null}
@@ -333,6 +388,7 @@ function DraftEditor({ api, founder, initial, profile }: { api: Client; founder:
           <label>Message<textarea required rows={12} maxLength={6000} disabled={busy} value={body} onChange={event => { setBody(event.target.value); setFeedback('') }} /></label>
           {feedback && <p className="saved-message" role="status">{feedback}</p>}
           <div className="work-actions"><button className="button button-outline" type="submit" disabled={!valid || busy}>{busy ? 'Saving…' : 'Save draft'}</button>
+            <button className="button button-outline" type="button" disabled={busy} onClick={() => setChoosingTemplate(true)}>Choose another template</button>
             <button className="button button-primary" type="button" disabled={!valid || busy} onClick={() => setReview(true)}>Review email <ArrowRight size={17} /></button></div>
         </form>
         <aside className="work-panel composer-evidence"><h2>Match context</h2>{draft.evidence.map(item => <p key={item.reason}>{item.reason}</p>)}

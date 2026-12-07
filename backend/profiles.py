@@ -3,15 +3,16 @@ import re
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, Form, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 from sqlalchemy import update
 
-from .auth import Db, SignedIn
+from .auth import Db, SignedIn, rate_limit
 from .db import Profile, identifier, insert_for, timestamp
 from .http import ApiError, utc
+from .resume import ai_resume_facts, resume_facts_locally
 
 
 router = APIRouter()
@@ -82,7 +83,7 @@ def preview(payload: ProfilePreview, _session: SignedIn):
 
 
 @router.post("/profile/resume/preview")
-def preview_resume(file: UploadFile, _session: SignedIn):
+def preview_resume(file: UploadFile, request: Request, db: Db, session: SignedIn, use_ai: bool = Form(False)):
     try:
         raw = file.file.read(MAX_RESUME_BYTES + 1)
     finally:
@@ -113,7 +114,26 @@ def preview_resume(file: UploadFile, _session: SignedIn):
         raise ApiError(422, "resume_unreadable", "Upload a readable text PDF or paste your background.") from exc
     if not text.strip():
         raise ApiError(422, "resume_text_missing", "This PDF has no readable text. Paste your background instead.")
-    return {"facts": extract_facts(text, "resume"), "extracted_text": text, "needs_manual_review": True}
+    facts = []
+    settings = request.app.state.settings
+    if use_ai and settings.groq_api_key:
+        try:
+            rate_limit(db, request, f"resume:{session.user_id}", 4)
+        except ApiError as error:
+            if error.status != 429:
+                raise
+        else:
+            facts = ai_resume_facts(text, settings.groq_api_key, settings.groq_model)
+    method = "ai" if facts else "local"
+    if not facts:
+        facts = resume_facts_locally(text)
+    return {
+        "facts": [Fact(category=category, text=value, origin="resume") for category, value in facts],
+        "extracted_text": text,
+        "needs_manual_review": True,
+        "extraction_method": method,
+        "message": "AI extraction was unavailable. Review the facts found by local extraction." if use_ai and method == "local" else None,
+    }
 
 
 def profile_view(profile: Profile | None):

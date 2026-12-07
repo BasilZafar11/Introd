@@ -50,6 +50,8 @@ Routes use the prefix `/api/v1`. Browser login and registration requests require
 | Save an edit | `PATCH /drafts/{id}` with `subject`, `body` and `expected_revision`. Stale saves return 409 and the client can reload the latest revision. |
 | Send | React opens the dialog specified in the backend plan. Drafts remain editable and saved in SQL. |
 
+Resume PDF preview accepts an optional multipart `use_ai` flag. Set `GROQ_API_KEY` on the backend to enable user-approved, contact-redacted extraction, and use `GROQ_MODEL` to select a compatible strict JSON model. Missing or unavailable AI uses local extraction. The composer lists 12 fixed templates at `GET /api/v1/draft-templates`, previews a selected `template_id` via `POST /api/v1/drafts/preview`, and saves a new draft via `POST /api/v1/drafts`. See the [PRD](docs/resume-outreach-prd.md) and [FRD](docs/resume-outreach-frd.md).
+
 The MVP uses email and password with app-issued JWTs. Treat the email as a login identifier. Email verification and password recovery are outside the MVP scope. The original resume is used for preview. The account stores the profile facts the user confirms. Drafts use a deterministic template and the evidence behind the match.
 
 ## Deployment and verification

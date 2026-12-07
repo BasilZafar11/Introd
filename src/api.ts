@@ -16,8 +16,10 @@ export type Evidence = { reason: string; candidate_text: string; directory_value
 export type Match = { founder: Founder; score: number; reason: string; evidence: Evidence[] }
 export type Draft = {
   id: string; founder_id: string; subject: string; body: string; revision: number
-  updated_at: string; evidence: Evidence[]
+  updated_at: string; evidence: Evidence[]; generator: string
 }
+export type OutreachTemplate = { id: string; label: string; description: string }
+export type DraftPreview = Pick<Draft, 'subject' | 'body' | 'evidence' | 'generator'>
 export type Client = <T>(path: string, options?: { method?: string; body?: unknown; signal?: AbortSignal }) => Promise<T>
 
 export class ApiError extends Error {

@@ -118,6 +118,23 @@ def test_login_resume_directory_drafts_and_account_isolation(client):
         assert match["founder"]["active_confirmed"]
         assert match["evidence"][0]["source_url"] == match["founder"]["source_url"]
     founder_id = matches["items"][0]["founder"]["id"]
+    template_items = api.get(API + "/draft-templates", headers=user).json()["items"]
+    assert len(template_items) == 12
+    messages = set()
+    for template in template_items:
+        result = api.post(API + "/drafts/preview",
+                          json={"founder_id": founder_id, "expected_profile_revision": 1, "template_id": template["id"]},
+                          headers=user)
+        assert result.status_code == 200, result.json()
+        content = result.json()
+        assert content["generator"] == f"template:{template['id']}:v1"
+        assert "{" not in content["body"] and "}" not in content["body"]
+        messages.add((content["subject"], content["body"]))
+    assert len(messages) == 12
+    assert api.get(API + "/drafts", headers=user).json()["items"] == []
+    assert api.post(API + "/drafts/preview",
+                    json={"founder_id": founder_id, "expected_profile_revision": 1, "template_id": "unavailable"},
+                    headers=user).status_code == 422
     draft_response = api.post(API + "/drafts", json={"founder_id": founder_id, "expected_profile_revision": 1},
                               headers=user)
     assert draft_response.status_code == 201, draft_response.json()

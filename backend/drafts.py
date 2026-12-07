@@ -6,9 +6,10 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, update
 
 from .auth import Db, SignedIn
-from .db import Draft, Profile, timestamp
+from .db import Draft, Profile, User, timestamp
 from .directory import evidence_for, find_founder
 from .http import ApiError, utc
+from .templates import TEMPLATES, render_template
 
 
 router = APIRouter()
@@ -17,6 +18,14 @@ router = APIRouter()
 class DraftCreate(BaseModel, extra="forbid"):
     founder_id: UUID
     expected_profile_revision: int = Field(ge=1)
+    template_id: str = Field(default="project-led", max_length=40)
+
+    @field_validator("template_id")
+    @classmethod
+    def known_template(cls, template_id):
+        if template_id not in TEMPLATES:
+            raise ValueError("Choose an available outreach template.")
+        return template_id
 
 
 class DraftEdit(BaseModel, extra="forbid", str_strip_whitespace=True):
@@ -55,34 +64,36 @@ def list_drafts(
             "next_offset": offset + limit if len(rows) > limit else None}
 
 
-@router.post("/drafts", status_code=201)
-def create_draft(payload: DraftCreate, db: Db, session: SignedIn):
+@router.get("/draft-templates")
+def list_templates(_session: SignedIn):
+    return {"items": [{"id": key, "label": template.label, "description": template.description}
+                      for key, template in TEMPLATES.items()]}
+
+
+def draft_content(payload: DraftCreate, db: Db, session: SignedIn):
     profile = db.get(Profile, session.user_id)
     if profile is None or not profile.facts:
         raise ApiError(409, "profile_required", "Confirm your profile before creating a draft.")
     if profile.revision != payload.expected_profile_revision:
         raise ApiError(409, "profile_revision_conflict", "Reload your profile before creating this draft.")
     founder = find_founder(db, str(payload.founder_id))
-    company = founder.company
     evidence = evidence_for(profile.facts, founder)
     if not evidence:
         raise ApiError(422, "match_evidence_required", "Add a relevant skill, project or interest to create a personalised draft.")
-    match = evidence[0]
-    fact = match["candidate_text"]
-    value = match["directory_value"]
-    first_name = founder.name.split()[0]
-    if match["kind"] == "location_preference":
-        connection = f"I'm exploring opportunities in {fact} and came across {company.name} in {value}."
-    else:
-        connection = (
-            f"One part of my background I'd like to build on is {fact}. "
-            f"I came across {company.name} while looking into {value}, and I'd like to learn what your team is working on."
-        )
-    draft = Draft(owner_id=session.user_id, founder_id=founder.id, profile_revision=profile.revision,
-                  evidence=evidence, generator="template-v1", subject=f"Introduction and interest in {company.name}"[:170],
-                  body=f"Hi {first_name},\n\n{connection}\n\nWould you be open to a brief conversation about your work "
-                       "and where someone with my background could contribute?\n\nThanks for your time.",
-                  revision=1)
+    sender = db.get(User, session.user_id).display_name
+    subject, body = render_template(payload.template_id, founder, sender, evidence)
+    return {"founder_id": founder.id, "profile_revision": profile.revision, "evidence": evidence,
+            "subject": subject, "body": body, "generator": f"template:{payload.template_id}:v1"}
+
+
+@router.post("/drafts/preview")
+def preview_draft(payload: DraftCreate, db: Db, session: SignedIn):
+    return draft_content(payload, db, session)
+
+
+@router.post("/drafts", status_code=201)
+def create_draft(payload: DraftCreate, db: Db, session: SignedIn):
+    draft = Draft(owner_id=session.user_id, revision=1, **draft_content(payload, db, session))
     db.add(draft)
     db.flush()
     result = draft_view(draft)

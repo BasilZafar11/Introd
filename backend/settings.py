@@ -15,6 +15,8 @@ class Settings:
     jwt_issuer: str
     jwt_audience: str
     origins: tuple[str, ...]
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
 
     @classmethod
     def from_env(cls):
@@ -31,4 +33,5 @@ class Settings:
         if any(not origin.startswith(("http://", "https://")) or "*" in origin for origin in origins):
             raise RuntimeError("CORS_ORIGINS requires explicit HTTP origins.")
         return cls(database_url, jwt_secret, os.environ.get("JWT_ISSUER", "introd-api"),
-                   os.environ.get("JWT_AUDIENCE", "introd-web"), origins)
+                   os.environ.get("JWT_AUDIENCE", "introd-web"), origins, os.environ.get("GROQ_API_KEY", ""),
+                   os.environ.get("GROQ_MODEL") or "openai/gpt-oss-20b")
