@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/founders/:path*", "destination": "/index.html" },
+    { "source": "/draft/:id", "destination": "/index.html" },
+    { "source": "/outreach", "destination": "/index.html" }
+  ]
+}

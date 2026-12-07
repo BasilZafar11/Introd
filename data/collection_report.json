@@ -1,0 +1,32 @@
+{
+  "records": 300,
+  "distinct_startups": 157,
+  "eligible_founders_before_limit": 300,
+  "companies_checked": 175,
+  "eligible_india_active_companies": 163,
+  "founding_year_counts": {
+    "2026": 8,
+    "2025": 14,
+    "2024": 13,
+    "2023": 17,
+    "2022": 31,
+    "2021": 48,
+    "2020": 60,
+    "2019": 26,
+    "2018": 23,
+    "2017": 12,
+    "2016": 7,
+    "2015": 4,
+    "2014": 2,
+    "2011": 3,
+    "null": 32
+  },
+  "missing_linkedin": 20,
+  "missing_founded_year": 32,
+  "source_counts": {
+    "public_yc_directory_only": 284,
+    "public_investor_portfolio_only": 16
+  },
+  "failures": [],
+  "selection": "India-based companies, newest known founding years first. YC records require active founder and company flags and country IN. Supplemental founders are listed on Peak XV portfolio pages, whose current operational and founder-active status is unconfirmed. Deduplicated by source identity, LinkedIn and normalized name where available. Missing values retained."
+}

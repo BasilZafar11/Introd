@@ -1,0 +1,232 @@
+[
+  {
+    "startup_name": "Elivaas",
+    "company_website": "https://www.elivaas.com/",
+    "location": "India",
+    "country_code": "IN",
+    "founded_year": 2023,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Hospitality",
+      "PropTech"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/elivaas",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.415971+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:elivaas:1",
+        "founder_name": "Karan Miglani",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:elivaas:2",
+        "founder_name": "Ritwik Khare",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  },
+  {
+    "startup_name": "Ethereal Machines",
+    "company_website": "https://etherealmachines.com/",
+    "location": "Bengaluru, India",
+    "country_code": "IN",
+    "founded_year": 2016,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Manufacturing",
+      "CNC"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/ethereal-machines",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.416021+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:ethereal-machines:1",
+        "founder_name": "Kaushik Mudda",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:ethereal-machines:2",
+        "founder_name": "Navin Jain",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  },
+  {
+    "startup_name": "Mindgrove",
+    "company_website": "https://www.mindgrovetech.in/",
+    "location": "Chennai, India",
+    "country_code": "IN",
+    "founded_year": 2021,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Semiconductors"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/mindgrove",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.416037+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:mindgrove:1",
+        "founder_name": "Sharan Srinivas J",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:mindgrove:2",
+        "founder_name": "Shashwath T R",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  },
+  {
+    "startup_name": "Newtrace",
+    "company_website": "https://www.newtrace.io/",
+    "location": "Bengaluru, India",
+    "country_code": "IN",
+    "founded_year": 2021,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Climate Tech",
+      "Green Hydrogen"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/newtrace",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.416048+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:newtrace:1",
+        "founder_name": "Prasanta Sarkar",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:newtrace:2",
+        "founder_name": "Rochan Sinha",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  },
+  {
+    "startup_name": "SalarySe",
+    "company_website": "https://salaryse.com/",
+    "location": "Gurugram, India",
+    "country_code": "IN",
+    "founded_year": null,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Fintech"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/salaryse",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.416059+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:salaryse:1",
+        "founder_name": "Mohit Gorisariya",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:salaryse:2",
+        "founder_name": "Piyush Bagaria",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:salaryse:3",
+        "founder_name": "Saumeet Nanda",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  },
+  {
+    "startup_name": "Ambak",
+    "company_website": "https://ambak.com/",
+    "location": "Bengaluru and Gurugram, India",
+    "country_code": "IN",
+    "founded_year": null,
+    "yc_batch": "",
+    "company_status": "portfolio_listed_unconfirmed",
+    "sector_tags": [
+      "Fintech",
+      "Home Loans"
+    ],
+    "team_size": null,
+    "company_linkedin": "",
+    "source_url": "https://surge.peakxv.com/companies/ambak",
+    "discovery_url": "https://surge.peakxv.com/companies",
+    "retrieved_at_utc": "2026-12-07T11:51:23.416077+00:00",
+    "founders": [
+      {
+        "source_founder_id": "peakxv:ambak:1",
+        "founder_name": "Ashish Lohia",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:ambak:2",
+        "founder_name": "Pranav Khattar",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:ambak:3",
+        "founder_name": "Raghuveer Malik",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:ambak:4",
+        "founder_name": "Rameshwar Gupta",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      },
+      {
+        "source_founder_id": "peakxv:ambak:5",
+        "founder_name": "Rashi Garg",
+        "role": "Founder",
+        "founder_active": null,
+        "founder_linkedin": ""
+      }
+    ]
+  }
+]
